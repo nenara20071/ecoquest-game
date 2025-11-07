@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>EcoQuest: The Biodiversity Mission</title>
+<style>
+:root{
+--bg:#0f1724; --card:#0b1220; --accent:#2dd4bf; --muted:#94a3b8; --text:#e6eef6;
+}
+*{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Arial, sans-serif}
+html,body{height:100%;margin:0;background:
+linear-gradient(180deg,#071027 0%, #072133 50%, #032022 100%); color:var(--text)}
+.app {max-width:1100px;margin:28px auto;padding:20px;}
+header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+header h1{font-size:24px;margin:0}
+header .meta{margin-left:auto;text-align:right;color:var(--muted);font-size:13px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+.grid{display:grid;grid-template-columns: 1fr 380px; gap:18px}
+.level-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.level-btn{padding:10px 12px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text);cursor:pointer}
+.level-btn.active{background:linear-gradient(90deg,var(--accent),#7dd3fc);color:#052023;border:none;font-weight:600}
+.panel{min-height:380px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:8px}
+.match-area{display:flex;gap:18px;align-items:flex-start}
+.terms, .defs {flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px dashed rgba(255,255,255,0.03); min-height:340px}
+.draggable{padding:10px 12px;margin:8px 0;border-radius:8px;background:rgba(255,255,255,0.02); cursor:grab;border:1px solid rgba(255,255,255,0.04)}
+.drop-slot{padding:8px 10px;margin:8px 0;border-radius:8px;min-height:44px;background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.02); display:flex;align-items:center;justify-content:space-between}
+.drop-slot.over{outline:3px dashed rgba(45,212,191,0.5)}
+.small{font-size:13px;color:var(--muted)}
+.controls{display:flex;gap:8px;margin-top:12px}
+button.primary{background:var(--accent);border:none;color:#052023;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text);padding:9px 12px;border-radius:8px;cursor:pointer}
+.scoreboard{margin-top:14px;display:flex;gap:12px;align-items:center}
+.progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;flex:1}
+.progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7dd3fc)}
+.badge{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);font-size:13px}
+.footer-note{color:var(--muted);font-size:13px;margin-top:12px}
+.result{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;min-height:220px}
+.hidden{display:none}
+footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+@media (max-width:900px){
+.grid{grid-template-columns:1fr; }
+.defs{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app card" role="main">
+<header>
+<div>
+<h1>EcoQuest: The Biodiversity Mission</h1>
+<div class="subtitle">Match vocabulary to definitions to restore balance across ecosystems.</div>
+</div>
+<div class="meta">
+<div>Player: <strong>Neha</strong></div>
+<div id="scoreText">Score: 0</div>
+</div>
+</header>
+
+<div class="grid">
+<div class="panel card">
+<div class="row">
+<div>
+<div class="small">Select Level / Theme</div>
+<div class="level-list" id="levelList"></div>
+</div>
+<div style="text-align:right">
+<div class="small">Progress</div>
+<div class="scoreboard">
+<div class="badge" id="badgeText">No badge</div>
+<div style="width:220px">
+<div class="progress" aria-hidden="true"><i id="progressBar" style="width:0%"></i></div>
+</div>
+</div>
+</div>
+</div>
+
+<hr style="border:none;height:1px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));margin:12px 0">
+
+<div id="levelCard" class="hidden card">
+<h2 id="levelTitle">Level</h2>
+<div class="small" id="levelSubtitle">Subtitle</div>
+
+<div style="margin-top:12px" class="match-area">
+<div class="terms" id="termsCol" aria-label="terms column">
+<div class="small">Drag these terms:</div>
+<div id="termList"></div>
+</div>
+
+<div class="defs" id="defsCol" aria-label="definitions column">
+<div class="small">Drop onto the matching definition:</div>
+<div id="defList"></div>
+</div>
+</div>
+
+<div class="controls">
+<button class="primary" id="checkBtn">Check Answers</button>
+<button class="ghost" id="shuffleBtn">Shuffle</button>
+<button class="ghost" id="resetBtn">Reset Level</button>
+<div style="margin-left:auto" class="small">Time: <span id="timer">0s</span></div>
+</div>
+
+<div class="footer-note">Tip: drag a term onto the definition you think matches. Click <strong>Check Answers</strong> to lock them in.</div>
+</div>
+
+<div id="resultCard" class="card hidden">
+<div class="result" id="resultContent"></div>
+</div>
+</div>
+
+<aside class="card panel">
+<h3>How to play</h3>
+<p class="small">Complete each theme by matching all 5 terms to their definitions. Earn <strong>Eco Points</strong> for correct matches and unlock badges for milestone scores. Finish all 8 levels to win the Guardian of Gaia badge.</p>
+<h4 style="margin-top:12px">Levels</h4>
+<ul class="small" id="levelSummary"></ul>
+
+<div style="margin-top:14px">
+<h4>Current Stats</h4>
+<div class="small">Completed Levels: <span id="completedCount">0</span> / 8</div>
+<div class="small">Total Score: <span id="scoreBoard">0</span></div>
+</div>
+
+<div style="margin-top:16px">
+<button class="primary" id="startBtn">Start Game</button>
+<button class="ghost" id="resetGameBtn">Restart Game</button>
+</div>
+
+<footer>
+<div>Built for learning — drag & drop, match, & reflect.</div>
+</footer>
+</aside>
+</div>
+</div>
+
+<script>
+/* ----------------------
+Data: 8 levels x 5 terms each
+------------------------*/
+const GAME_DATA = [
+{
+id:1, title:"Levels of Biodiversity", subtitle:"Genes → Species → Ecosystems",
+terms: [
+{term:"Biodiversity", def:"The variety of life at all levels—genes, species, and ecosystems."},
+{term:"Genetic diversity", def:"Variation of genes within a species that helps populations adapt."},
+{term:"Species richness", def:"How many different species live in an area."},
+{term:"Species evenness", def:"How evenly individuals are spread across different species."},
+{term:"Ecosystem diversity", def:"The range of different habitats, communities, and ecological processes."}
+]
+},
+{
+id:2, title:"Ecosystem Structure", subtitle:"Parts that make a habitat work",
+terms: [
+{term:"Biome", def:"A large region defined by climate and characteristic plants and animals."},
+{term:"Ecological niche", def:"The role of a species—what it eats, where it lives, and how it interacts."},
+{term:"Biotic factors", def:"Living components of an environment, like plants and animals."},
+{term:"Abiotic factors", def:"Nonliving parts of the environment such as water, sunlight, and soil."},
+{term:"Habitat fragmentation", def:"Breaking a large habitat into smaller, isolated patches."}
+]
+},
+{
+id:3, title:"Ecological Relationships", subtitle:"How species interact",
+terms: [
+{term:"Symbiosis", def:"A close long-term relationship between two species."},
+{term:"Mutualism", def:"A relationship where both species benefit from the interaction."},
+{term:"Commensalism", def:"One species benefits while the other is essentially unaffected."},
+{term:"Parasitism", def:"One organism benefits while harming the other."},
+{term:"Keystone species", def:"A species that has a huge impact on ecosystem structure and balance."}
+]
+},
+{
+id:4, title:"Food Chains & Energy", subtitle:"Who eats whom and how energy flows",
+terms: [
+{term:"Food web", def:"A complex network of connected food chains in an ecosystem."},
+{term:"Trophic level", def:"A step in a food chain (producers, consumers, top predators)."},
+{term:"Primary productivity", def:"The speed plants and algae make energy from sunlight."},
+{term:"Carrying capacity", def:"The maximum population size an area can sustainably support."},
+{term:"Ecosystem services", def:"Benefits people get from ecosystems, like pollination and clean water."}
+]
+},
+{
+id:5, title:"Evolution & Species Change", subtitle:"How species arise and adapt",
+terms: [
+{term:"Speciation", def:"The process where one species splits into two or more new ones."},
+{term:"Natural selection", def:"When traits that help survival get passed on more often."},
+{term:"Endemic species", def:"Species that live only in one particular place."},
+{term:"Genetic bottleneck", def:"A sudden drop in population that reduces genetic variety."},
+{term:"Evolution", def:"Change in species over many generations."}
+]
+},
+{
+id:6, title:"Environmental Threats", subtitle:"Human and natural pressures",
+terms: [
+{term:"Invasive species", def:"Non-native organisms that spread and harm local species."},
+{term:"Overexploitation", def:"Using resources faster than they can recover (e.g., overfishing)."},
+{term:"Deforestation", def:"Large-scale removal of forests reducing habitat and biodiversity."},
+{term:"Pollination", def:"Transfer of pollen that enables plants to reproduce—vital for crops and wild plants."},
+{term:"Biological magnification", def:"Toxins becoming more concentrated in animals higher in the food chain."}
+]
+},
+{
+id:7, title:"Conservation & Restoration", subtitle:"Protecting and rebuilding nature",
+terms: [
+{term:"Conservation biology", def:"Science focused on protecting species and ecosystems."},
+{term:"Habitat restoration", def:"Efforts to repair ecosystems and bring back native species."},
+{term:"Indicator species", def:"Species whose condition reveals how healthy an ecosystem is."},
+{term:"Biodiversity hotspot", def:"A region with lots of unique species that is also highly threatened."},
+{term:"Sustainable development", def:"Meeting human needs without damaging the environment for the future."}
+]
+},
+{
+id:8, title:"Climate & Human Impact", subtitle:"Big-picture changes and outcomes",
+terms: [
+{term:"Ecological resilience", def:"An ecosystem's ability to bounce back after disturbance."},
+{term:"Climate change", def:"Long-term shifts in temperature and weather that affect habitats."},
+{term:"Extinction", def:"When a species disappears completely from Earth."},
+{term:"Threatened species", def:"A species at risk of becoming endangered in the near future."},
+{term:"Ecotourism", def:"Travel that helps conservation and supports local communities."}
+]
+}
+];
+
+/* ----------------------
+Game state
+------------------------*/
+let state = {
+currentLevel: null,
+startedAt: null,
+score: 0,
+completedLevels: new Set(),
+timeInterval: null
+};
+
+/* ----------------------
+Helpers: DOM references
+------------------------*/
+const levelListEl = document.getElementById('levelList');
+const levelTitleEl = document.getElementById('levelTitle');
+const levelSubtitleEl = document.getElementById('levelSubtitle');
+const termListEl = document.getElementById('termList');
+const defListEl = document.getElementById('defList');
+const levelCard = document.getElementById('levelCard');
+const resultCard = document.getElementById('resultCard');
+const resultContent = document.getElementById('resultContent');
+const startBtn = document.getElementById('startBtn');
+const resetGameBtn = document.getElementById('resetGameBtn');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const checkBtn = document.getElementById('checkBtn');
+const resetBtn = document.getElementById('resetBtn');
+const completedCountEl = document.getElementById('completedCount');
+const scoreBoardEl = document.getElementById('scoreBoard');
+const scoreTextEl = document.getElementById('scoreText');
+const badgeTextEl = document.getElementById('badgeText');
+const progressBarEl = document.getElementById('progressBar');
+const timerEl = document.getElementById('timer');
+const levelSummaryEl = document.getElementById('levelSummary');
+
+/* ----------------------
+Init UI: levels and summary
+------------------------*/
+function initUI(){
+levelListEl.innerHTML = '';
+levelSummaryEl.innerHTML = '';
+GAME_DATA.forEach((lvl, idx) => {
+const btn = document.createElement('button');
+btn.className = 'level-btn';
+btn.innerText = `${idx+1}. ${lvl.title}`;
+btn.onclick = () => selectLevel(idx);
+levelListEl.appendChild(btn);
+
+const li = document.createElement('li');
+li.innerHTML = `<strong>${idx+1}.</strong> ${lvl.title} — <span class="small">${lvl.subtitle}</span>`;
+levelSummaryEl.appendChild(li);
+});
+updateStats();
+}
+
+/* ----------------------
+Select level and render
+------------------------*/
+function selectLevel(index){
+state.currentLevel = index;
+clearInterval(state.timeInterval);
+state.startedAt = Date.now();
+timerEl.textContent = '0s';
+state.timeInterval = setInterval(updateTimer, 1000);
+
+// UI
+Array.from(levelListEl.children).forEach((b,i)=> b.classList.toggle('active', i===index));
+const lvl = GAME_DATA[index];
+levelTitleEl.textContent = `${index+1}. ${lvl.title}`;
+levelSubtitleEl.textContent = lvl.subtitle;
+levelCard.classList.remove('hidden');
+resultCard.classList.add('hidden');
+renderLevel(lvl);
+}
+
+/* ----------------------
+Timer
+------------------------*/
+function updateTimer(){
+if(!state.startedAt) return;
+const s = Math.floor((Date.now() - state.startedAt)/1000);
+timerEl.textContent = `${s}s`;
+}
+
+/* ----------------------
+Render a level (makes draggable terms + droppable defs)
+------------------------*/
+function renderLevel(lvl){
+// Shuffle definitions
+const terms = [...lvl.terms];
+const defsShuffled = shuffle([...lvl.terms]).map((t, idx)=> ({...t, defId: idx}));
+
+// Show terms (draggables)
+termListEl.innerHTML = '';
+const termOrder = shuffle([...terms]);
+termOrder.forEach((t, i) => {
+const div = document.createElement('div');
+div.className = 'draggable';
+div.draggable = true;
+div.id = `term-${i}`;
+div.textContent = t.term;
+div.dataset.term = t.term;
+div.dataset.definition = t.def;
+div.addEventListener('dragstart', onDragStart);
+termListEl.appendChild(div);
+});
+
+// Show definitions (drop slots)
+defListEl.innerHTML = '';
+defsShuffled.forEach((d, idx) => {
+const slot = document.createElement('div');
+slot.className = 'drop-slot';
+slot.id = `slot-${idx}`;
+slot.dataset.def = d.def;
+slot.dataset.termMatch = d.term; // the correct term text
+slot.innerHTML = `<div class="small" style="max-width:84%">${d.def}</div><div class="small">[Drop term here]</div>`;
+slot.addEventListener('dragover', onDragOver);
+slot.addEventListener('dragenter', onDragEnter);
+slot.addEventListener('dragleave', onDragLeave);
+slot.addEventListener('drop', onDrop);
+defListEl.appendChild(slot);
+});
+
+// If mobile: also list definitions in other panel? (defs hidden at small widths)
+// Attach ability to reset
+resultCard.classList.add('hidden');
+}
+
+/* ----------------------
+Drag & Drop handlers
+------------------------*/
+let draggedEl = null;
+function onDragStart(e){
+draggedEl = e.target;
+e.dataTransfer.setData('text/plain', e.target.id);
+// For visual feedback
+setTimeout(()=> e.target.classList.add('dragging'), 10);
+}
+function onDragOver(e){ e.preventDefault(); }
+function onDragEnter(e){ e.currentTarget.classList.add('over'); }
+function onDragLeave(e){ e.currentTarget.classList.remove('over'); }
+function onDrop(e){
+e.preventDefault();
+e.currentTarget.classList.remove('over');
+const id = e.dataTransfer.getData('text/plain');
+const dragged = document.getElementById(id);
+if(!dragged) return;
+
+// If a draggable is already attached to this slot, return it to terms list first
+const existing = e.currentTarget.querySelector('.draggable');
+if(existing){
+document.getElementById('termList').appendChild(existing);
+}
+
+// move dragged into slot
+e.currentTarget.appendChild(dragged);
+dragged.style.cursor = 'default';
+dragged.classList.remove('dragging');
+
+// remove any inline transform
+dragged.style.position = '';
+}
+
+/* ----------------------
+Shuffle utility
+------------------------*/
+function shuffle(arr){
+let a = [...arr];
+for(let i=a.length-1;i>0;i--){
+const j = Math.floor(Math.random()*(i+1));
+[a[i],a[j]] = [a[j],a[i]];
+}
+return a;
+}
+
+/* ----------------------
+Check answers
+------------------------*/
+checkBtn.addEventListener('click', ()=>{
+if(state.currentLevel === null) return alert('Choose a level first.');
+clearInterval(state.timeInterval);
+const slots = Array.from(defListEl.children);
+let correct = 0;
+const feedback = [];
+slots.forEach(slot => {
+const expected = slot.dataset.termMatch; // string
+const child = slot.querySelector('.draggable');
+if(child && child.dataset.term === expected){
+slot.style.borderColor = 'rgba(45,212,191,0.6)';
+slot.style.background = 'linear-gradient(90deg, rgba(45,212,191,0.08), rgba(125,211,252,0.03))';
+correct++;
+} else {
+slot.style.borderColor = 'rgba(255,107,107,0.12)';
+slot.style.background = 'linear-gradient(90deg, rgba(255,107,107,0.02), rgba(255,107,107,0.01))';
+// Show correct answer hint
+const hint = document.createElement('div');
+hint.className = 'small';
+hint.style.marginTop = '6px';
+hint.textContent = `Answer: ${expected}`;
+if(!slot.querySelector('.hint')) {
+hint.classList.add('hint');
+slot.appendChild(hint);
+}
+}
+});
+
+// Scoring: +10 per correct, +bonus for perfect
+const gained = correct * 10 + (correct === slots.length ? 20 : 0);
+state.score += gained;
+state.completedLevels.add(state.currentLevel);
+updateStats();
+
+// Show result panel
+showResult(correct, slots.length, gained);
+});
+
+/* ----------------------
+Show result and option next
+------------------------*/
+function showResult(correct, total, gained){
+levelCard.classList.add('hidden');
+resultCard.classList.remove('hidden');
+resultContent.innerHTML = `
+<div style="font-size:20px;font-weight:700">${correct} / ${total} correct</div>
+<div class="small">Eco Points earned: <strong>${gained}</strong></div>
+<div style="margin-top:12px" class="small">Total Score: <strong>${state.score}</strong></div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button class="primary" id="nextBtn">Next Level</button>
+<button class="ghost" id="reviewBtn">Review Level</button>
+<button class="ghost" id="homeBtn">Back to Levels</button>
+</div>
+`;
+
+document.getElementById('nextBtn').onclick = () => {
+// auto-move to next uncompleted level if exists, else show completion screen
+const next = findNextLevel();
+if(next !== null) selectLevel(next);
+else showFinal();
+};
+document.getElementById('reviewBtn').onclick = () => {
+// bring back level to let user study
+selectLevel(state.currentLevel);
+};
+document.getElementById('homeBtn').onclick = () => {
+levelCard.classList.add('hidden');
+resultCard.classList.add('hidden');
+// deselect active level
+Array.from(levelListEl.children).forEach((b)=> b.classList.remove('active'));
+};
+}
+
+/* ----------------------
+Find next level not completed
+------------------------*/
+function findNextLevel(){
+for(let i=0;i<GAME_DATA.length;i++){
+if(!state.completedLevels.has(i)) return i;
+}
+return null;
+}
+
+/* ----------------------
+Update stats, badges, progress
+------------------------*/
+function updateStats(){
+const completed = state.completedLevels.size;
+completedCountEl.textContent = completed;
+scoreBoardEl.textContent = state.score;
+scoreTextEl.textContent = `Score: ${state.score}`;
+
+// badge rules
+let badge = "No badge";
+if(state.score >= 600) badge = "Guardian of Gaia";
+else if(state.score >= 400) badge = "Eco Champion";
+else if(state.score >= 200) badge = "Eco Defender";
+else if(state.score > 0) badge = "Eco Learner";
+badgeTextEl.textContent = badge;
+
+// progress (based on completed levels)
+const pct = Math.round((completed / GAME_DATA.length) * 100);
+progressBarEl.style.width = pct + '%';
+}
+
+/* ----------------------
+Shuffle button
+------------------------*/
+shuffleBtn.addEventListener('click', ()=>{
+if(state.currentLevel === null) return;
+renderLevel(GAME_DATA[state.currentLevel]);
+});
+
+/* ----------------------
+Reset level (clear placements)
+------------------------*/
+resetBtn.addEventListener('click', ()=>{
+if(state.currentLevel === null) return;
+renderLevel(GAME_DATA[state.currentLevel]);
+});
+
+/* ----------------------
+Start game - pick first uncompleted level or 0
+------------------------*/
+startBtn.addEventListener('click', ()=>{
+const next = findNextLevel() ?? 0;
+selectLevel(next);
+});
+
+/* ----------------------
+Reset entire game
+------------------------*/
+resetGameBtn.addEventListener('click', ()=>{
+if(!confirm('Restart the game? This will clear progress and score.')) return;
+state = {currentLevel:null, startedAt:null, score:0, completedLevels:new Set(), timeInterval:null};
+Array.from(levelListEl.children).forEach(b=> b.classList.remove('active'));
+levelCard.classList.add('hidden');
+resultCard.classList.add('hidden');
+updateStats();
+});
+
+/* ----------------------
+Utility: show final completion
+------------------------*/
+function showFinal(){
+levelCard.classList.add('hidden');
+resultCard.classList.remove('hidden');
+resultContent.innerHTML = `
+<div style="font-size:20px;font-weight:800">All levels complete!</div>
+<div class="small">Final Score: <strong>${state.score}</strong></div>
+<div class="small" style="margin-top:8px">Badges: <strong>${badgeTextEl.textContent}</strong></div>
+<div style="margin-top:12px" class="small">Congrats — you've restored biodiversity awareness across ecosystems. Consider creating your own level with local species to challenge classmates!</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="primary" id="replayBtn">Play Again</button>
+<button class="ghost" id="exportBtn">Export Results</button>
+</div>
+`;
+document.getElementById('replayBtn').onclick = () => {
+state = {currentLevel:null, startedAt:null, score:0, completedLevels:new Set(), timeInterval:null};
+updateStats();
+levelCard.classList.add('hidden');
+resultCard.classList.add('hidden');
+};
+document.getElementById('exportBtn').onclick = () => {
+const report = {
+score: state.score,
+completedLevels: Array.from(state.completedLevels),
+timestamp: new Date().toLocaleString()
+};
+const blob = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a'); a.href = url; a.download = 'ecoquest_results.json'; a.click();
+URL.revokeObjectURL(url);
+};
+}
+
+/* ----------------------
+Init
+------------------------*/
+initUI();
+
+/* ----------------------
+Accessibility / touch improvements (allow tap to pick and place)
+Basic tap-to-place for devices without drag support
+------------------------*/
+let selectedTerm = null;
+document.addEventListener('click', (e)=>{
+// pick a term
+if(e.target.classList.contains('draggable')){
+if(selectedTerm && selectedTerm !== e.target){
+selectedTerm.classList.remove('selected');
+}
+selectedTerm = e.target;
+e.target.classList.toggle('selected');
+return;
+}
+
+// place into slot
+if(e.target.classList.contains('drop-slot') || e.target.closest('.drop-slot')){
+const slot = e.target.classList.contains('drop-slot') ? e.target : e.target.closest('.drop-slot');
+if(selectedTerm){
+// move selectedTerm into slot
+const existing = slot.querySelector('.draggable');
+if(existing) document.getElementById('termList').appendChild(existing);
+slot.appendChild(selectedTerm);
+selectedTerm.classList.remove('selected');
+selectedTerm = null;
+}
+}
+});
+</script>
+</body>
+</html>
